@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maya Charge — Platform Documentation</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+/* ── RESET & BASE ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --terra:    #C4562A;
+  --terra2:   #D9764A;
+  --terra-l:  #EFA882;
+  --terra-p:  #F7DDD0;
+  --terra-g:  #FDF5F1;
+  --teal:     #1A8C7A;
+  --teal2:    #24B89E;
+  --earth:    #2C1810;
+  --earth2:   #4A2C1E;
+  --gold:     #D4A24C;
+  --white:    #FFFAF7;
+  --bg:       #F5EDE8;
+  --border:   #EDD9CF;
+  --muted:    #9A7B6E;
+  --sidebar:  240px;
+  --topbar:   52px;
+  --sans: 'Sora', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+html, body { height: 100%; overflow: hidden; }
+body { font-family: var(--sans); background: var(--bg); color: var(--earth); }
+
+/* ── LAYOUT ── */
+.layout { display: flex; height: 100vh; width: 100vw; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: var(--sidebar);
+  background: var(--earth);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  position: relative;
+  z-index: 100;
+  transition: width .25s cubic-bezier(.4,0,.2,1);
+}
+.sidebar::-webkit-scrollbar { display: none; }
+.sidebar.collapsed { width: 52px; }
+
+/* Radial glow decoration */
+.sidebar::after {
+  content: '';
+  position: absolute;
+  bottom: -60px; right: -60px;
+  width: 240px; height: 240px;
+  background: radial-gradient(circle, rgba(196,86,42,.18) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+/* Brand */
+.brand {
+  padding: 16px 14px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  flex-shrink: 0;
+  overflow: hidden;
+  text-decoration: none;
+  cursor: pointer;
+}
+.brand-icon {
+  width: 32px; height: 32px;
+  background: var(--terra);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-size: 16px;
+}
+.brand-text { overflow: hidden; white-space: nowrap; }
+.brand-name {
+  font-size: 15px; font-weight: 800;
+  color: white; letter-spacing: -.02em;
+  line-height: 1.2;
+}
+.brand-name span { color: var(--terra); }
+.brand-sub {
+  font-size: 9px; font-weight: 600;
+  color: rgba(255,255,255,.3);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+/* Collapse button */
+.collapse-btn {
+  position: absolute;
+  top: 14px; right: 10px;
+  width: 22px; height: 22px;
+  background: rgba(255,255,255,.08);
+  border: none;
+  border-radius: 6px;
+  color: rgba(255,255,255,.4);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  transition: all .2s;
+  z-index: 10;
+}
+.collapse-btn:hover { background: rgba(255,255,255,.15); color: white; }
+.sidebar.collapsed .collapse-btn { right: 8px; }
+
+/* Section groups */
+.nav-group { margin-top: 6px; }
+.nav-group-label {
+  padding: 10px 14px 4px;
+  font-size: 8.5px; font-weight: 700;
+  color: rgba(255,255,255,.22);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity .2s;
+}
+.sidebar.collapsed .nav-group-label { opacity: 0; }
+
+/* Nav items */
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px 8px 12px;
+  margin: 1px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all .15s;
+  color: rgba(255,255,255,.45);
+  font-size: 12.5px; font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  position: relative;
+  text-decoration: none;
+  border: 1px solid transparent;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-item:hover {
+  background: rgba(255,255,255,.07);
+  color: rgba(255,255,255,.8);
+}
+.nav-item.active {
+  background: rgba(196,86,42,.2);
+  color: white;
+  border-color: rgba(196,86,42,.3);
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -8px; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 18px;
+  background: var(--terra);
+  border-radius: 0 2px 2px 0;
+}
+.nav-icon {
+  font-size: 15px;
+  width: 20px; text-align: center;
+  flex-shrink: 0;
+}
+.nav-label { overflow: hidden; transition: opacity .2s, max-width .25s; max-width: 160px; }
+.sidebar.collapsed .nav-label { opacity: 0; max-width: 0; }
+
+/* Active indicator dot (collapsed state) */
+.sidebar.collapsed .nav-item.active::after {
+  content: '';
+  position: absolute;
+  right: 6px; top: 50%; transform: translateY(-50%);
+  width: 5px; height: 5px;
+  background: var(--terra);
+  border-radius: 50%;
+}
+
+/* ── MAIN AREA ── */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100vh;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  height: var(--topbar);
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 16px 0 20px;
+  gap: 12px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 50;
+}
+.topbar-title {
+  font-size: 14px; font-weight: 700;
+  color: var(--earth);
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.topbar-breadcrumb {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.topbar-breadcrumb span { color: var(--terra); }
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.topbar-btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--earth);
+  font-size: 11px; font-weight: 600;
+  cursor: pointer;
+  font-family: var(--sans);
+  white-space: nowrap;
+  transition: all .15s;
+  display: flex; align-items: center; gap: 5px;
+  text-decoration: none;
+}
+.topbar-btn:hover { border-color: var(--terra); color: var(--terra); }
+.topbar-btn.primary {
+  background: var(--terra);
+  border-color: var(--terra);
+  color: white;
+  box-shadow: 0 2px 8px rgba(196,86,42,.3);
+}
+.topbar-btn.primary:hover { background: var(--terra2); border-color: var(--terra2); }
+
+/* ── CONTENT AREA ── */
+.content {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* ── IFRAME PANEL ── */
+.doc-frame {
+  position: absolute;
+  inset: 0;
+  border: none;
+  width: 100%;
+  height: 100%;
+  display: none;
+  background: white;
+}
+.doc-frame.active { display: block; }
+
+/* ── HOME PANEL ── */
+#home-panel {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 32px;
+  display: none;
+}
+#home-panel.active { display: block; }
+#home-panel::-webkit-scrollbar { width: 6px; }
+#home-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.home-hero {
+  background: linear-gradient(135deg, var(--earth) 0%, var(--earth2) 100%);
+  border-radius: 20px;
+  padding: 36px 40px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.home-hero::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -40px;
+  width: 280px; height: 280px;
+  background: radial-gradient(circle, rgba(196,86,42,.22) 0%, transparent 65%);
+}
+.home-hero::after {
+  content: '';
+  position: absolute;
+  bottom: -40px; left: 40px;
+  width: 180px; height: 180px;
+  background: radial-gradient(circle, rgba(26,140,122,.12) 0%, transparent 65%);
+}
+.hero-eyebrow {
+  font-size: 10px; font-weight: 700;
+  color: var(--terra-l);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  position: relative; z-index: 1;
+}
+.hero-title {
+  font-size: 32px; font-weight: 800;
+  color: white;
+  letter-spacing: -.03em;
+  line-height: 1.15;
+  margin-bottom: 8px;
+  position: relative; z-index: 1;
+}
+.hero-title em { font-style: normal; color: var(--terra-l); }
+.hero-sub {
+  font-size: 14px;
+  color: rgba(255,255,255,.5);
+  margin-bottom: 24px;
+  position: relative; z-index: 1;
+}
+.hero-chips {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  position: relative; z-index: 1;
+}
+.hero-chip {
+  padding: 5px 12px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+  color: rgba(255,255,255,.7);
+}
+
+/* Doc grid */
+.doc-section { margin-bottom: 28px; }
+.doc-section-title {
+  font-size: 11px; font-weight: 700;
+  color: var(--muted);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.doc-section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.doc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.doc-card {
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  cursor: pointer;
+  transition: all .2s;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-decoration: none;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.doc-card:hover {
+  border-color: var(--terra-l);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(44,24,16,.08);
+}
+.doc-card:active { transform: scale(.99); }
+.card-icon {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.card-title { font-size: 13px; font-weight: 700; color: var(--earth); line-height: 1.3; }
+.card-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+.card-tag {
+  display: inline-block;
+  font-size: 9px; font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-top: 2px;
+  align-self: flex-start;
+}
+
+/* ── LOADING STATE ── */
+.loading-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--bg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.loading-screen.visible { opacity: 1; pointer-events: all; }
+.loader {
+  width: 32px; height: 32px;
+  border: 3px solid var(--border);
+  border-top-color: var(--terra);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-size: 12px; color: var(--muted); }
+
+/* ── MOBILE TOGGLE ── */
+.mobile-toggle {
+  display: none;
+  width: 36px; height: 36px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(44,24,16,.5);
+  z-index: 90;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  :root { --sidebar: 260px; }
+  .sidebar {
+    position: fixed;
+    left: -260px;
+    top: 0;
+    z-index: 200;
+    transition: left .25s cubic-bezier(.4,0,.2,1);
+    box-shadow: 4px 0 24px rgba(0,0,0,.3);
+  }
+  .sidebar.mobile-open { left: 0; }
+  .sidebar.collapsed { width: 260px; left: -260px; }
+  .sidebar-overlay.visible { display: block; }
+  .mobile-toggle { display: flex; }
+  .collapse-btn { display: none; }
+  .topbar-breadcrumb { display: none; }
+  #home-panel { padding: 16px; }
+  .home-hero { padding: 24px 20px; }
+  .hero-title { font-size: 24px; }
+  .doc-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .topbar { padding: 0 12px; }
+}
+@media (max-width: 480px) {
+  .doc-grid { grid-template-columns: 1fr; }
+  .topbar-actions .topbar-btn:not(.primary) { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ═══════════ SIDEBAR ═══════════ -->
+  <aside class="sidebar" id="sidebar">
+    <!-- Brand -->
+    <div class="brand" onclick="showHome()">
+      <div class="brand-icon">⚡</div>
+      <div class="brand-text">
+        <div class="brand-name"><span>M</span>aya Charge</div>
+        <div class="brand-sub">Platform Docs</div>
+      </div>
+    </div>
+    <button class="collapse-btn" id="collapse-btn" onclick="toggleSidebar()" title="Toggle sidebar">◀</button>
+
+    <!-- Brand -->
+    <div class="nav-group">
+      <div class="nav-group-label">Brand</div>
+      <div class="nav-item" id="nav-brand" onclick="loadDoc('brand/brand_identity.html', 'Brand Identity', 'Brand', this)">
+        <span class="nav-icon">🎨</span>
+        <span class="nav-label">Brand Identity</span>
+      </div>
+    </div>
+
+    <!-- Research -->
+    <div class="nav-group">
+      <div class="nav-group-label">Research</div>
+      <div class="nav-item" id="nav-rgbi" onclick="loadDoc('research/rgbi2026_full_package.html', 'RGBI 2026 Package', 'Research', this)">
+        <span class="nav-icon">📦</span>
+        <span class="nav-label">RGBI 2026 Package</span>
+      </div>
+      <div class="nav-item" id="nav-cn" onclick="loadDoc('research/concept_note.html', 'Concept Note', 'Research', this)">
+        <span class="nav-icon">📄</span>
+        <span class="nav-label">Concept Note</span>
+      </div>
+      <div class="nav-item" id="nav-proposal" onclick="loadDoc('research/full_proposal.html', 'Full Proposal', 'Research', this)">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">Full Proposal</span>
+      </div>
+      <div class="nav-item" id="nav-pitch" onclick="loadDoc('research/pitch_deck.html', 'Pitch Deck', 'Research', this)">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">Pitch Deck</span>
+      </div>
+    </div>
+
+    <!-- Tech -->
+    <div class="nav-group">
+      <div class="nav-group-label">Technical</div>
+      <div class="nav-item" id="nav-stack" onclick="loadDoc('tech/techstack_summary.html', 'Tech Stack', 'Technical', this)">
+        <span class="nav-icon">🛠</span>
+        <span class="nav-label">Tech Stack</span>
+      </div>
+      <div class="nav-item" id="nav-cost" onclick="loadDoc('tech/techstack_cost.html', 'Infrastructure Cost', 'Technical', this)">
+        <span class="nav-icon">💵</span>
+        <span class="nav-label">Infrastructure Cost</span>
+      </div>
+      <div class="nav-item" id="nav-schema" onclick="loadDoc('tech/db_schema_reference.html', 'DB Schema', 'Technical', this)">
+        <span class="nav-icon">🗄</span>
+        <span class="nav-label">DB Schema</span>
+      </div>
+    </div>
+
+    <!-- Product -->
+    <div class="nav-group">
+      <div class="nav-group-label">Product</div>
+      <div class="nav-item" id="nav-srs" onclick="loadDoc('product/SRS.html', 'SRS', 'Product', this)">
+        <span class="nav-icon">📐</span>
+        <span class="nav-label">SRS</span>
+      </div>
+      <div class="nav-item" id="nav-financial" onclick="loadDoc('product/financial_model.html', 'Financial Model', 'Product', this)">
+        <span class="nav-icon">💰</span>
+        <span class="nav-label">Financial Model</span>
+      </div>
+      <div class="nav-item" id="nav-sim" onclick="loadDoc('product/ev_simulation.html', 'EV Simulator', 'Product', this)">
+        <span class="nav-icon">⚡</span>
+        <span class="nav-label">EV ROI Simulator</span>
+      </div>
+    </div>
+
+    <!-- Prototypes -->
+    <div class="nav-group">
+      <div class="nav-group-label">Prototypes</div>
+      <div class="nav-item" id="nav-driver" onclick="loadDoc('prototypes/driver_app.html', 'Driver App', 'Prototypes', this)">
+        <span class="nav-icon">📱</span>
+        <span class="nav-label">Driver App</span>
+      </div>
+      <div class="nav-item" id="nav-operator" onclick="loadDoc('prototypes/operator_dashboard.html', 'Operator Dashboard', 'Prototypes', this)">
+        <span class="nav-icon">🖥</span>
+        <span class="nav-label">Operator Dashboard</span>
+      </div>
+      <div class="nav-item" id="nav-host" onclick="loadDoc('prototypes/host_portal.html', 'Host Portal', 'Prototypes', this)">
+        <span class="nav-icon">🏛</span>
+        <span class="nav-label">Host Portal</span>
+      </div>
+    </div>
+
+    <div style="height:20px;flex-shrink:0"></div>
+  </aside>
+
+  <!-- Overlay for mobile -->
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeMobileSidebar()"></div>
+
+  <!-- ═══════════ MAIN ═══════════ -->
+  <main class="main">
+
+    <!-- Top bar -->
+    <div class="topbar">
+      <button class="mobile-toggle" onclick="openMobileSidebar()">☰</button>
+      <div class="topbar-title" id="topbar-title">Maya Charge Platform</div>
+      <div class="topbar-breadcrumb" id="topbar-breadcrumb"></div>
+      <div class="topbar-actions">
+        <button class="topbar-btn" id="btn-open" onclick="openInNewTab()" style="display:none">
+          ↗ Open full
+        </button>
+        <a class="topbar-btn primary"
+           href="https://github.com/bagaswap111"
+           target="_blank" rel="noopener">
+          GitHub ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Content area -->
+    <div class="content" id="content">
+
+      <!-- Loading indicator -->
+      <div class="loading-screen" id="loading">
+        <div class="loader"></div>
+        <div class="loading-text">Loading document…</div>
+      </div>
+
+      <!-- Home panel -->
+      <div id="home-panel" class="active">
+        <!-- Hero -->
+        <div class="home-hero">
+          <div class="hero-eyebrow">Maya Motor Group · 2026</div>
+          <div class="hero-title"><em>Maya Charge</em><br>Platform Documentation</div>
+          <div class="hero-sub">EV charging infrastructure for Indonesia — brand, research, technical specs, product design, and interactive prototypes.</div>
+          <div class="hero-chips">
+            <span class="hero-chip">OCPP 1.6J</span>
+            <span class="hero-chip">Go + Flutter</span>
+            <span class="hero-chip">PostgreSQL + TimescaleDB</span>
+            <span class="hero-chip">Magelang, Jawa Tengah</span>
+            <span class="hero-chip">Midtrans + Xendit</span>
+            <span class="hero-chip">RGBI 2026</span>
+          </div>
+        </div>
+
+        <!-- Brand -->
+        <div class="doc-section">
+          <div class="doc-section-title">🎨 Brand</div>
+          <div class="doc-grid">
+            <div class="doc-card" onclick="loadDoc('brand/brand_identity.html','Brand Identity','Brand',null)">
+              <div class="card-icon" style="background:#F7DDD0">🎨</div>
+              <div class="card-title">Brand Identity</div>
+              <div class="card-desc">Color palette, typography, logo system, sub-brand architecture for Maya Motor Group.</div>
+              <span class="card-tag" style="background:#F7DDD0;color:#C4562A">Design System</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Research -->
+        <div class="doc-section">
+          <div class="doc-section-title">🔬 Research</div>
+          <div class="doc-grid">
+            <div class="doc-card" onclick="loadDoc('research/rgbi2026_full_package.html','RGBI 2026 Package','Research',null)">
+              <div class="card-icon" style="background:#FFF8E7">📦</div>
+              <div class="card-title">RGBI 2026 Full Package</div>
+              <div class="card-desc">Complete grant research: EV market analysis, Indonesia policy landscape (PP No. 28/2025), competitive analysis.</div>
+              <span class="card-tag" style="background:#FFF8E7;color:#D4A24C">Research Grant</span>
+            </div>
+            <div class="doc-card" onclick="loadDoc('research/concept_note.html','Concept Note','Research',null)">
+              <div class="card-icon" style="background:#F7DDD0">📄</div>
+              <div class="card-title">Concept Note</div>
+              <div class="card-desc">5-page concept note for RGBI 2026 submission. Deadline: 30 Maret 2026, 17:00 WIB.</div>
+              <span class="card-tag" style="background:#F7DDD0;color:#C4562A">RGBI 2026</span>
+            </div>
+            <div class="doc-card" onclick="loadDoc('research/full_proposal.html','Full Proposal','Research',null)">
+              <div class="card-icon" style="background:#F7DDD0">📋</div>
+              <div class="card-title">Full Proposal</div>
+              <div class="card-desc">Complete research proposal with methodology, timeline, and budget breakdown.</div>
+              <span class="card-tag" style="background:#F7DDD0;color:#C4562A">RGBI 2026</span>
+            </div>
+            <div class="doc-card" onclick="loadDoc('research/pitch_deck.html','Pitch Deck','Research',null)">
+              <div class="card-icon" style="background:#E8F7F5">📊</div>
+              <div class="card-title">Pitch Deck</div>
+              <div class="card-desc">12-slide investor and grant committee pitch deck with market data and financials.</div>
+              <span class="card-tag" style="background:#E8F7F5;color:#1A8C7A">Investor</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Technical -->
+        <div class="doc-section">
+          <div class="doc-section-title">🛠 Technical</div>
+          <div class="doc-grid">
+            <div class="doc-card" onclick="loadDoc('tech/techstack_summary.html','Tech Stack','Technical',null)">
+              <div class="card-icon" style="background:#0d1018">🛠</div>
+              <div class="card-title">Tech Stack</div>
+              <div class="card-desc">Full decision matrix: Go vs Node, Flutter vs React Native, Mapbox vs Google Maps, EMQX, Fly.io.</div>
+              <span class="card-tag" style="background:#E8F7F5;color:#1A8C7A">Architecture</span>
+            </div>
+            <div class="doc-card" onclick="loadDoc('tech/techstack_cost.html','Infrastructure Cost','Technical',null)">
+              <div class="card-icon" style="background:#FFF8E7">💵</div>
+              <div class="card-title">Infrastructure Cost</div>
+              <div class="card-desc">Monthly infra cost breakdown by phase — Phase 1 (~Rp 800K) through Phase 3 (~Rp 8M/month).</div>
+              <span class="card-tag" style="background:#FFF8E7;color:#D4A24C">Cost Model</span>
+            </div>
+            <div class="doc-card" onclick="loadDoc('tech/db_schema_reference.html','DB Schema','Technical',null)">
+              <div class="card-icon" style="background:#E8F7F5">🗄</div>
+              <div class="card-title">Database Schema</div>
+              <div class="card-desc">PostgreSQL 16 schema reference: 15 tables, 13 ENUMs, 21 triggers, 43 indexes, 3 materialized views.</div>
+              <span class="card-tag" style="background:#E8F7F5;color:#1A8C7A">PostgreSQL</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Product -->
+        <div class="doc-section">
+          <div class="doc-section-title">📐 Product</div>
+          <div class="doc-grid">
+            <div class="doc-card" onclick="loadDoc('product/SRS.html','SRS','Product',null)">
+              <div class="card-icon" style="background:#0e1117">📐</div>
+              <div class="card-title">Software Requirements Spec</div>
+              <div class="card-desc">FR-001 through FR-092, use cases for all 4 user roles, non-functional requirements and system boundaries.</div>
+              <span class="card-tag" style="background:#F0F0FF;color:#6366F1">SRS</span>
+            </div>
+            <div class="doc-card" onclick="loadDoc('product/financial_model.html','Financial Model','Product',null)">
+              <div class="card-icon" style="background:#FFF8E7">💰</div>
+              <div class="card-title">Financial Model</div>
+              <div class="card-desc">Revenue model comparison (A/B/D), pessimistic to optimistic projections, payback period per scenario.</div>
+              <span class="card-tag" style="background:#FFF8E7;color:#D4A24C">Finance</span>
+            </div>
+            <div class="doc-card" onclick="loadDoc('product/ev_simulation.html','EV ROI Simulator','Product',null)">
+              <div class="card-icon" style="background:#E8F7F5">⚡</div>
+              <div class="card-title">EV ROI Simulator</div>
+              <div class="card-desc">Interactive calculator — adjust sessions/day, kWh, tariff, host share. Real-time payback period visualization.</div>
+              <span class="card-tag" style="background:#E8F7F5;color:#1A8C7A">Interactive</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prototypes -->
+        <div class="doc-section">
+          <div class="doc-section-title">📱 UI Prototypes</div>
+          <div class="doc-grid">
+            <div class="doc-card" onclick="loadDoc('prototypes/driver_app.html','Driver App','Prototypes',null)">
+              <div class="card-icon" style="background:#F7DDD0">📱</div>
+              <div class="card-title">Driver App</div>
+              <div class="card-desc">Interactive mobile prototype (390×844px). Map, QR scan, live charging with kWh counter, wallet, subscription.</div>
+              <span class="card-tag" style="background:#F7DDD0;color:#C4562A">iOS · Android</span>
+            </div>
+            <div class="doc-card" onclick="loadDoc('prototypes/operator_dashboard.html','Operator Dashboard','Prototypes',null)">
+              <div class="card-icon" style="background:#2C1810">🖥</div>
+              <div class="card-title">Operator Dashboard</div>
+              <div class="card-desc">Full web dashboard with sidebar nav. KPI cards, revenue charts, live charger map, analytics, host management.</div>
+              <span class="card-tag" style="background:#F7DDD0;color:#C4562A">Web</span>
+            </div>
+            <div class="doc-card" onclick="loadDoc('prototypes/host_portal.html','Host Portal','Prototypes',null)">
+              <div class="card-icon" style="background:#E8F7F5">🏛</div>
+              <div class="card-title">Host Portal</div>
+              <div class="card-desc">Teal-themed read-only portal for host location owners. Revenue breakdown, payout timeline, charger status.</div>
+              <span class="card-tag" style="background:#E8F7F5;color:#1A8C7A">Web</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align:center;padding:24px 0 8px;border-top:1px solid var(--border);margin-top:8px">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">
+            Maya Charge · Maya Motor Group · Magelang, Jawa Tengah · 2026
+          </div>
+          <div style="font-size:11px;color:var(--terra-l)">
+            ⚡ Energi untuk kehidupan
+          </div>
+        </div>
+
+      </div><!-- /home-panel -->
+
+      <!-- One iframe per document -->
+      <iframe id="frame-brand"    class="doc-frame" src="" title="Brand Identity"></iframe>
+      <iframe id="frame-rgbi"     class="doc-frame" src="" title="RGBI 2026 Package"></iframe>
+      <iframe id="frame-cn"       class="doc-frame" src="" title="Concept Note"></iframe>
+      <iframe id="frame-proposal" class="doc-frame" src="" title="Full Proposal"></iframe>
+      <iframe id="frame-pitch"    class="doc-frame" src="" title="Pitch Deck"></iframe>
+      <iframe id="frame-stack"    class="doc-frame" src="" title="Tech Stack"></iframe>
+      <iframe id="frame-cost"     class="doc-frame" src="" title="Infrastructure Cost"></iframe>
+      <iframe id="frame-schema"   class="doc-frame" src="" title="DB Schema"></iframe>
+      <iframe id="frame-srs"      class="doc-frame" src="" title="SRS"></iframe>
+      <iframe id="frame-financial" class="doc-frame" src="" title="Financial Model"></iframe>
+      <iframe id="frame-sim"      class="doc-frame" src="" title="EV Simulator"></iframe>
+      <iframe id="frame-driver"   class="doc-frame" src="" title="Driver App"></iframe>
+      <iframe id="frame-operator" class="doc-frame" src="" title="Operator Dashboard"></iframe>
+      <iframe id="frame-host"     class="doc-frame" src="" title="Host Portal"></iframe>
+
+    </div><!-- /content -->
+  </main>
+</div><!-- /layout -->
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+const NAV_MAP = {
+  'brand/brand_identity.html':              { frameId: 'frame-brand',    navId: 'nav-brand' },
+  'research/rgbi2026_full_package.html':    { frameId: 'frame-rgbi',     navId: 'nav-rgbi' },
+  'research/concept_note.html':             { frameId: 'frame-cn',       navId: 'nav-cn' },
+  'research/full_proposal.html':            { frameId: 'frame-proposal', navId: 'nav-proposal' },
+  'research/pitch_deck.html':               { frameId: 'frame-pitch',    navId: 'nav-pitch' },
+  'tech/techstack_summary.html':            { frameId: 'frame-stack',    navId: 'nav-stack' },
+  'tech/techstack_cost.html':               { frameId: 'frame-cost',     navId: 'nav-cost' },
+  'tech/db_schema_reference.html':          { frameId: 'frame-schema',   navId: 'nav-schema' },
+  'product/SRS.html':                       { frameId: 'frame-srs',      navId: 'nav-srs' },
+  'product/financial_model.html':           { frameId: 'frame-financial', navId: 'nav-financial' },
+  'product/ev_simulation.html':             { frameId: 'frame-sim',      navId: 'nav-sim' },
+  'prototypes/driver_app.html':             { frameId: 'frame-driver',   navId: 'nav-driver' },
+  'prototypes/operator_dashboard.html':     { frameId: 'frame-operator', navId: 'nav-operator' },
+  'prototypes/host_portal.html':            { frameId: 'frame-host',     navId: 'nav-host' },
+};
+
+let currentDoc = null;
+let sidebarCollapsed = false;
+
+// ── Load document ────────────────────────────────────────────────────────────
+function loadDoc(path, title, section, navEl) {
+  // Hide home, hide all frames
+  document.getElementById('home-panel').classList.remove('active');
+  document.querySelectorAll('.doc-frame').forEach(f => f.classList.remove('active'));
+
+  // Update active nav
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const entry = NAV_MAP[path];
+  if (entry) {
+    const navItem = document.getElementById(entry.navId);
+    if (navItem) navItem.classList.add('active');
+  }
+  if (navEl) {
+    navEl.classList.add('active');
+  }
+
+  // Update topbar
+  document.getElementById('topbar-title').textContent = title;
+  document.getElementById('topbar-breadcrumb').innerHTML =
+    `<span>${section}</span> › ${title}`;
+  document.getElementById('btn-open').style.display = 'flex';
+  currentDoc = path;
+
+  // Show loading
+  const loading = document.getElementById('loading');
+  loading.classList.add('visible');
+
+  // Get or create frame
+  if (!entry) return;
+  const frame = document.getElementById(entry.frameId);
+
+  if (!frame.src || frame.src === window.location.href || frame.src === 'about:blank') {
+    // First load — set src
+    frame.src = path;
+    frame.onload = () => {
+      loading.classList.remove('visible');
+      frame.classList.add('active');
+    };
+    frame.onerror = () => {
+      loading.classList.remove('visible');
+      frame.classList.add('active');
+    };
+  } else {
+    // Already loaded — just show it
+    loading.classList.remove('visible');
+    frame.classList.add('active');
+  }
+
+  // Close mobile sidebar
+  closeMobileSidebar();
+
+  // Update URL hash for back/forward
+  history.pushState({ path, title, section }, title, '#' + path);
+}
+
+function showHome() {
+  document.querySelectorAll('.doc-frame').forEach(f => f.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('home-panel').classList.add('active');
+  document.getElementById('topbar-title').textContent = 'Maya Charge Platform';
+  document.getElementById('topbar-breadcrumb').innerHTML = '';
+  document.getElementById('btn-open').style.display = 'none';
+  document.getElementById('loading').classList.remove('visible');
+  currentDoc = null;
+  history.pushState({}, 'Home', window.location.pathname);
+  closeMobileSidebar();
+}
+
+function openInNewTab() {
+  if (currentDoc) window.open(currentDoc, '_blank');
+}
+
+// ── Sidebar collapse ─────────────────────────────────────────────────────────
+function toggleSidebar() {
+  sidebarCollapsed = !sidebarCollapsed;
+  const sidebar = document.getElementById('sidebar');
+  const btn = document.getElementById('collapse-btn');
+  sidebar.classList.toggle('collapsed', sidebarCollapsed);
+  btn.textContent = sidebarCollapsed ? '▶' : '◀';
+}
+
+// ── Mobile sidebar ───────────────────────────────────────────────────────────
+function openMobileSidebar() {
+  document.getElementById('sidebar').classList.add('mobile-open');
+  document.getElementById('sidebar-overlay').classList.add('visible');
+}
+function closeMobileSidebar() {
+  document.getElementById('sidebar').classList.remove('mobile-open');
+  document.getElementById('sidebar-overlay').classList.remove('visible');
+}
+
+// ── Hash routing (back/forward, direct links) ─────────────────────────────────
+function handleHash() {
+  const hash = window.location.hash.slice(1);
+  if (hash && NAV_MAP[hash]) {
+    const titles = {
+      'brand/brand_identity.html': ['Brand Identity', 'Brand'],
+      'research/rgbi2026_full_package.html': ['RGBI 2026 Package', 'Research'],
+      'research/concept_note.html': ['Concept Note', 'Research'],
+      'research/full_proposal.html': ['Full Proposal', 'Research'],
+      'research/pitch_deck.html': ['Pitch Deck', 'Research'],
+      'tech/techstack_summary.html': ['Tech Stack', 'Technical'],
+      'tech/techstack_cost.html': ['Infrastructure Cost', 'Technical'],
+      'tech/db_schema_reference.html': ['DB Schema', 'Technical'],
+      'product/SRS.html': ['SRS', 'Product'],
+      'product/financial_model.html': ['Financial Model', 'Product'],
+      'product/ev_simulation.html': ['EV ROI Simulator', 'Product'],
+      'prototypes/driver_app.html': ['Driver App', 'Prototypes'],
+      'prototypes/operator_dashboard.html': ['Operator Dashboard', 'Prototypes'],
+      'prototypes/host_portal.html': ['Host Portal', 'Prototypes'],
+    };
+    const [title, section] = titles[hash] || [hash, ''];
+    loadDoc(hash, title, section, null);
+  } else {
+    showHome();
+  }
+}
+
+window.addEventListener('popstate', handleHash);
+window.addEventListener('load', handleHash);
+
+// ── Keyboard shortcut: Escape → home ─────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && currentDoc) showHome();
+  if ((e.ctrlKey || e.metaKey) && e.key === '\\') toggleSidebar();
+});
+</script>
+</body>
+</html>
